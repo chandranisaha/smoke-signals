@@ -1,0 +1,13 @@
+# environment and secrets
+.venv/
+.env
+
+# downloaded and generated data (re-create with the scripts in src/)
+data/raw/
+data/processed/
+
+# editor and tool folders
+.claude/
+.vscode/
+.ipynb_checkpoints/
+__pycache__/
