@@ -18,4 +18,6 @@ Copy `.env.example` to `.env` and add your free NASA FIRMS and OpenAQ keys.
 
 ```
 python src/download_weather.py
+python src/download_fires.py   # about 30 min, paced to stay under NASA's rate limit
+python src/check_fires.py
 ```
