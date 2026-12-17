@@ -26,8 +26,12 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | Hourly weather (wind, temperature, humidity, boundary layer height) | Open-Meteo archive (ERA5) | No |
 | Past weather forecasts, for honest testing | Open-Meteo historical forecast API | No |
 | Farm fires seen from satellites | NASA FIRMS (VIIRS) | Yes, free |
-| PM2.5 from Delhi monitoring stations | OpenAQ (CPCB stations) | Yes, free |
+| Hourly PM2.5 at the US Embassy, New Delhi | OpenAQ (AirNow feed) | Yes, free |
+
+Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of the CPCB stations has data up to early 2018 and again from February 2025, with nothing in between, so the 2023 and 2024 smog seasons are missing. The embassy monitor has data on 330 or more days in every year since 2017.
 
 ## Known data problems
 
 - Boundary layer height is empty from 1 January to 30 June 2024 (4,368 hours). Checked on 18 December 2026: the gap exists in Open-Meteo's ERA5, ERA5-Land, ECMWF IFS and historical forecast data, so re-downloading won't fix it. To handle in Stage 2.
+- PM2.5, 2018 to 2024: most readings appear twice, at HH:00 and HH:30 with the same value. The HH:30 copy matches the same hour's HH:00 value 97% of the time (and the next hour's only 13%), so it belongs to hour HH. From 2025 only the HH:00 copy exists. After merging, 58,836 of 78,144 hours have a reading (75%). To fix in Stage 2.
+- PM2.5: 6,805 empty values, 124 small negative values (down to -15) and 248 values of 1000 or more (mostly exactly 1990, which looks like an error code). To handle in Stage 2.
