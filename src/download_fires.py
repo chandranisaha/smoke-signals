@@ -70,9 +70,11 @@ def fetch_chunk(key: str, source: str, start: pd.Timestamp, days: int) -> pd.Dat
                 raise RuntimeError(f"FIRMS said: {text.strip()[:200]}")
             return pd.read_csv(io.StringIO(text))
         except (requests.RequestException, RuntimeError) as err:
+            # The key is part of the URL, so hide it before printing any error.
+            message = str(err).replace(key, "<MAP_KEY>")
             if attempt == 2:
-                raise
-            print(f"  retrying {start:%Y-%m-%d} after error: {err}")
+                raise RuntimeError(message) from None
+            print(f"  retrying {start:%Y-%m-%d} after error: {message}")
             time.sleep(10 * (attempt + 1))
 
 
