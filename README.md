@@ -1,0 +1,21 @@
+# Smoke Signals
+
+Forecasting Delhi's winter smog 1 to 3 days ahead from satellite fire detections and weather, with prediction ranges you can trust.
+
+Work in progress. See [ROADMAP.md](ROADMAP.md) for the plan.
+
+## Setup
+
+```
+uv venv --python 3.12
+.venv\Scripts\activate
+uv pip install -r requirements.txt
+```
+
+Copy `.env.example` to `.env` and add your free NASA FIRMS and OpenAQ keys.
+
+## Get the data
+
+```
+python src/download_weather.py
+```
