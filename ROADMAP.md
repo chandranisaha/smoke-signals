@@ -6,7 +6,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 
 | Stage | Build | Learn | Status |
 |---|---|---|---|
-| 1 | Download weather, fire and pollution data | APIs, time zones, checking raw data | in progress |
+| 1 | Download weather, fire and pollution data | APIs, time zones, checking raw data | done |
 | 2 | Clean and merge into one hourly table | Missing values, resampling, joins | |
 | 3 | Explore: seasons, Diwali, fire season, wind | Exploratory data analysis (EDA) | |
 | 4 | Build features, including "fires upwind of Delhi" | Feature engineering | |
