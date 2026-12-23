@@ -9,7 +9,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 1 | Download weather, fire and pollution data | APIs, time zones, checking raw data | done |
 | 2 | Clean and merge into one hourly table | Missing values, resampling, joins | done |
 | 3 | Explore: seasons, Diwali, fire season, wind | Exploratory data analysis (EDA) | done |
-| 4 | Build features, including "fires upwind of Delhi" | Feature engineering | |
+| 4 | Build features, including "fires upwind of Delhi" | Feature engineering | done |
 | 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | |
 | 6 | "Tomorrow = today" baseline, then linear regression | Baselines, regression, error metrics | |
 | 7 | XGBoost and SHAP | Gradient-boosted trees, explaining predictions | |
@@ -37,6 +37,15 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 - From 2018-21 to 2024-26, detected fires fell by 84% between 15 October and 15 November, while average PM2.5 fell by 18%. This does not prove fires matter little: farmers may be burning when no satellite is overhead, and other sources and the weather also change.
 - In 1 to 20 November, days after many fires had a median of 262 against 186 when the wind came from the north-west, but 188 against 171 for other winds. Resampling the years puts the north-west gap at 33 to 104. The gap for other winds could be zero. The groups are small (21 to 59 days), so treat this as a lead for Stage 4, not proof.
 
+## Decisions about the features (Stage 4)
+
+- A forecast is made at 6 pm each day for the average PM2.5 of the next 1, 2 and 3 days. Features may only use what was measured before 6 pm. `check_features.py` tests this.
+- `fires_upwind_3d` counts the last 3 days of fires, weighted by how directly the last 12 hours of wind blows from them.
+- Several versions were compared on 2018 to 2023 only, so that later years stay unseen for testing. The simplest good one was kept.
+- In October and November, adding upwind fires to a basic model (current PM2.5 and time of year) cuts the error by 2.1% one day ahead, 1.6% two days ahead and 0.1% three days ahead. The plain fire count does not help beyond one day. The gains are small and come from about 200 days, so Stage 7 has to confirm them.
+- The features use ERA5 weather, which is published about 5 days late. A live version (Stage 12) will need another source for the last few days.
+- Weather forecasts for the days ahead are not in the table yet. They come in Stage 5.
+
 ## Known data problems
 
 - Boundary layer height is empty from 1 January to 30 June 2024 (4,368 hours). Checked on 18 December 2026: the gap exists in Open-Meteo's ERA5, ERA5-Land, ECMWF IFS and historical forecast data, so re-downloading won't fix it. `build_hourly.py` estimates these hours from the season and the other weather, and marks them in `boundary_layer_filled`. Tested on six years with real values: correlation 0.93 to 0.95, typical miss about 150 m.
@@ -46,6 +55,7 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 - Fires: NASA's acq_date and acq_time are in UTC. `clean_fires.py` converts them to India time (UTC+5:30). About 7% of detections, the night passes, move to the next day.
 - Fires: about 1% of detections are factories and other fixed heat sources, not farm fires. NASA labels them in the archive but not in the real-time data used for October and November 2026. There, `clean_fires.py` drops detections in 1 km squares where the archive keeps finding a fixed source. Tested on October and November 2025, this caught all 473 fixed-source detections and wrongly dropped 99 of 26,769 others.
 - Fires: from October 2026 only NOAA-20 is available, so an outage in that season can't be spotted by comparing satellites.
+- Fires: satellites can't see through cloud. On October and November days with 90% or more midday cloud over Punjab, detections drop by about two thirds. On 14 November 2019 both satellites together saw almost nothing (5 each) under full cloud, while Delhi was at 400. This is why the fire features add up 3 days.
 - Fires: detections fall from about 145,000 a year (2021) to about 59,000 (2025). Part of this may be less burning, and part may be farmers burning outside the satellites' overpass times. Keep this in mind before claiming fires "matter less" in later years.
 - PM2.5: 6,805 empty values, 124 small negative values (down to -15) and 248 values of 1000 or more (mostly exactly 1990, an error code). `clean_pm25.py` removes 434 bad hours: 243 error codes, 2 readings that are part error, 124 negatives and one sensor stuck at 59 for 65 hours. It keeps one 1990, on the morning after Diwali 2018, because the hours on each side read 1680 and 1020.
 - PM2.5, October 2019 to September 2021: about 26% of readings repeat the previous hour exactly, against 5% in other years. The feed seems to be reusing old values. We can't recover the real ones, so hour-to-hour changes in this period are less reliable. Daily averages should suffer much less.
