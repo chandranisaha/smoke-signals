@@ -37,6 +37,13 @@ python src/build_features.py
 python src/check_features.py   # proves no feature uses the future
 ```
 
+## Check the testing setup
+
+```
+python src/backtest.py         # lists the time-based splits
+python src/check_backtest.py   # checks them, and shows why random splits mislead
+```
+
 ## Explore it
 
 ```
