@@ -26,4 +26,5 @@ python src/check_fires.py
 
 ```
 python src/clean_pm25.py
+python src/clean_fires.py
 ```
