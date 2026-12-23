@@ -29,3 +29,9 @@ python src/clean_pm25.py
 python src/clean_fires.py
 python src/build_hourly.py
 ```
+
+## Explore it
+
+```
+python src/explore.py   # saves the charts in figures/
+```
