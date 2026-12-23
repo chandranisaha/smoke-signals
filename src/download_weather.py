@@ -19,6 +19,11 @@ URL = "https://archive-api.open-meteo.com/v1/archive"
 LATITUDE = 28.61
 LONGITUDE = 77.21
 
+# Name the model. Without this, Open-Meteo mixes ERA5 with a forecasting model
+# (ECMWF IFS) whose night wind drops by a third from late 2024. A learner
+# would take that for a change in Delhi's weather.
+MODEL = "era5"
+
 START_YEAR = 2018
 END_DATE = "2026-11-30"
 
@@ -45,6 +50,7 @@ def download_year(year: int) -> pd.DataFrame:
         "end_date": end.strftime("%Y-%m-%d"),
         "hourly": ",".join(VARIABLES),
         "timezone": "Asia/Kolkata",
+        "models": MODEL,
     }
     response = requests.get(URL, params=params, timeout=120)
     response.raise_for_status()
