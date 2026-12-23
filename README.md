@@ -30,6 +30,13 @@ python src/clean_fires.py
 python src/build_hourly.py
 ```
 
+## Build the features
+
+```
+python src/build_features.py
+python src/check_features.py   # proves no feature uses the future
+```
+
 ## Explore it
 
 ```
