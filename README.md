@@ -22,9 +22,10 @@ python src/download_fires.py   # about 30 min, paced to stay under NASA's rate l
 python src/check_fires.py
 ```
 
-## Clean it
+## Clean and merge it
 
 ```
 python src/clean_pm25.py
 python src/clean_fires.py
+python src/build_hourly.py
 ```
