@@ -7,7 +7,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | Stage | Build | Learn | Status |
 |---|---|---|---|
 | 1 | Download weather, fire and pollution data | APIs, time zones, checking raw data | done |
-| 2 | Clean and merge into one hourly table | Missing values, resampling, joins | in progress |
+| 2 | Clean and merge into one hourly table | Missing values, resampling, joins | done |
 | 3 | Explore: seasons, Diwali, fire season, wind | Exploratory data analysis (EDA) | |
 | 4 | Build features, including "fires upwind of Delhi" | Feature engineering | |
 | 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | |
@@ -32,7 +32,8 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 
 ## Known data problems
 
-- Boundary layer height is empty from 1 January to 30 June 2024 (4,368 hours). Checked on 18 December 2026: the gap exists in Open-Meteo's ERA5, ERA5-Land, ECMWF IFS and historical forecast data, so re-downloading won't fix it. To handle in Stage 2.
+- Boundary layer height is empty from 1 January to 30 June 2024 (4,368 hours). Checked on 18 December 2026: the gap exists in Open-Meteo's ERA5, ERA5-Land, ECMWF IFS and historical forecast data, so re-downloading won't fix it. `build_hourly.py` estimates these hours from the season and the other weather, and marks them in `boundary_layer_filled`. Tested on six years with real values: correlation 0.93 to 0.95, typical miss about 150 m.
+- Weather was first downloaded without naming a model, and Open-Meteo quietly mixed two: ERA5 and ECMWF IFS. Night wind fell from about 8 km/h to 5 km/h from late 2024 because the source changed, not the weather. Fixed on 24 December 2026 by asking for ERA5 only. The past forecasts needed in Stage 5 may have the same problem, so check them for jumps first.
 - PM2.5, 2018 to 2024: most readings appear twice, at HH:00 and HH:30 with the same value. The HH:30 copy matches the same hour's HH:00 value 97% of the time (and the next hour's only 13%), so it belongs to hour HH. From 2025 only the HH:00 copy exists. After merging, 58,835 of 78,144 hours have a reading (75%). The 3% that differ are all in July to November 2023, and are averaged. Fixed in `clean_pm25.py`.
 - Fires: S-NPP and NOAA-20 agree well (daily counts correlate at 0.91; NOAA-20 sees 3% more in total). Most zero-fire days are in July and August (monsoon), which is real. But 13 days are outages where one satellite saw nothing and the other saw 100 or more fires, including S-NPP on 3 to 5 November 2024, at the peak of burning season. Fixed in `clean_fires.py`: it averages the two satellites and drops one on days it saw under a tenth of what the other did (31 days, which also catches partial outages).
 - Fires: NASA's acq_date and acq_time are in UTC. `clean_fires.py` converts them to India time (UTC+5:30). About 7% of detections, the night passes, move to the next day.
