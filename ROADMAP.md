@@ -8,7 +8,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 |---|---|---|---|
 | 1 | Download weather, fire and pollution data | APIs, time zones, checking raw data | done |
 | 2 | Clean and merge into one hourly table | Missing values, resampling, joins | done |
-| 3 | Explore: seasons, Diwali, fire season, wind | Exploratory data analysis (EDA) | |
+| 3 | Explore: seasons, Diwali, fire season, wind | Exploratory data analysis (EDA) | done |
 | 4 | Build features, including "fires upwind of Delhi" | Feature engineering | |
 | 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | |
 | 6 | "Tomorrow = today" baseline, then linear regression | Baselines, regression, error metrics | |
@@ -30,6 +30,13 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 
 Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of the CPCB stations has data up to early 2018 and again from February 2025, with nothing in between, so the 2023 and 2024 smog seasons are missing. The embassy monitor has data on 330 or more days in every year since 2017.
 
+## What the charts show (Stage 3)
+
+- November is the worst month (median 185) and August the cleanest (26). In winter, the air is worst around 1 am and best around 4 pm.
+- On the five Diwali nights with enough readings, PM2.5 averaged 210 to 457, against 126 to 267 the night before.
+- From 2018-21 to 2024-26, detected fires fell by 84% between 15 October and 15 November, while average PM2.5 fell by 18%. This does not prove fires matter little: farmers may be burning when no satellite is overhead, and other sources and the weather also change.
+- In 1 to 20 November, days after many fires had a median of 262 against 186 when the wind came from the north-west, but 188 against 171 for other winds. Resampling the years puts the north-west gap at 33 to 104. The gap for other winds could be zero. The groups are small (21 to 59 days), so treat this as a lead for Stage 4, not proof.
+
 ## Known data problems
 
 - Boundary layer height is empty from 1 January to 30 June 2024 (4,368 hours). Checked on 18 December 2026: the gap exists in Open-Meteo's ERA5, ERA5-Land, ECMWF IFS and historical forecast data, so re-downloading won't fix it. `build_hourly.py` estimates these hours from the season and the other weather, and marks them in `boundary_layer_filled`. Tested on six years with real values: correlation 0.93 to 0.95, typical miss about 150 m.
@@ -43,3 +50,4 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 - PM2.5: 6,805 empty values, 124 small negative values (down to -15) and 248 values of 1000 or more (mostly exactly 1990, an error code). `clean_pm25.py` removes 434 bad hours: 243 error codes, 2 readings that are part error, 124 negatives and one sensor stuck at 59 for 65 hours. It keeps one 1990, on the morning after Diwali 2018, because the hours on each side read 1680 and 1020.
 - PM2.5, October 2019 to September 2021: about 26% of readings repeat the previous hour exactly, against 5% in other years. The feed seems to be reusing old values. We can't recover the real ones, so hour-to-hour changes in this period are less reliable. Daily averages should suffer much less.
 - PM2.5 coverage is uneven within days. In 2023 only 199 days have 18 or more hours of good readings, even though most days have some. Any daily average needs a minimum number of hours.
+- PM2.5 on Diwali night: there are no readings between midnight and 2 am in any year from 2021 to 2026. In 2021, 2023, 2025 and 2026 the monitor stopped late that evening. We don't know why. The true peaks are probably higher than our data shows, and the models can't learn from them.
