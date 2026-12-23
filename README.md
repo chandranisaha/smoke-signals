@@ -21,3 +21,9 @@ python src/download_weather.py
 python src/download_fires.py   # about 30 min, paced to stay under NASA's rate limit
 python src/check_fires.py
 ```
+
+## Clean it
+
+```
+python src/clean_pm25.py
+```
