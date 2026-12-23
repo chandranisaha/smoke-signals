@@ -10,7 +10,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 2 | Clean and merge into one hourly table | Missing values, resampling, joins | done |
 | 3 | Explore: seasons, Diwali, fire season, wind | Exploratory data analysis (EDA) | done |
 | 4 | Build features, including "fires upwind of Delhi" | Feature engineering | done |
-| 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | |
+| 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | done |
 | 6 | "Tomorrow = today" baseline, then linear regression | Baselines, regression, error metrics | |
 | 7 | XGBoost and SHAP | Gradient-boosted trees, explaining predictions | |
 | 8 | LSTM | Neural networks for sequences | |
@@ -24,7 +24,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | Data | Source | Key needed |
 |---|---|---|
 | Hourly weather (wind, temperature, humidity, boundary layer height) | Open-Meteo archive (ERA5) | No |
-| Past weather forecasts, for honest testing | Open-Meteo historical forecast API | No |
+| Past weather forecasts, for honest testing (2024 on only) | Open-Meteo previous runs API | No |
 | Farm fires seen from satellites | NASA FIRMS (VIIRS) | Yes, free |
 | Hourly PM2.5 at the US Embassy, New Delhi | OpenAQ (AirNow feed) | Yes, free |
 
@@ -44,12 +44,21 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 - Several versions were compared on 2018 to 2023 only, so that later years stay unseen for testing. The simplest good one was kept.
 - In October and November, adding upwind fires to a basic model (current PM2.5 and time of year) cuts the error by 2.1% one day ahead, 1.6% two days ahead and 0.1% three days ahead. The plain fire count does not help beyond one day. The gains are small and come from about 200 days, so Stage 7 has to confirm them.
 - The features use ERA5 weather, which is published about 5 days late. A live version (Stage 12) will need another source for the last few days.
-- Weather forecasts for the days ahead are not in the table yet. They come in Stage 5.
+- Weather forecasts for the days ahead are not in the table. Stage 5 explains why.
+
+## How models are tested (Stage 5)
+
+- A model trains on everything before a season, forecasts that season, then moves on a year. Seasons run from July to June so a winter is never split.
+- Practice seasons: 2021-22, 2022-23 and 2023-24. All choices are made on these.
+- Final test: 2024-25, 2025-26 and July to November 2026. To be looked at once, at the end.
+- Scores cover October to January, when it matters. Every model is scored on the same days.
+- Why not random test days: the same simple model looks 7 to 9% better when tested on random days than on whole unseen seasons (`check_backtest.py`).
+- Weather forecasts for the days ahead are left out of the main models. Real archived forecasts that include wind only start in 2024. Open-Meteo's historical forecast API goes back further, but it joins the first hours of each new forecast run, so for a forecast made the evening before it would leak the future. The previous runs API has true 1 to 3 day old forecasts. Trying them is a possible extra for the 2024 to 2026 seasons.
 
 ## Known data problems
 
 - Boundary layer height is empty from 1 January to 30 June 2024 (4,368 hours). Checked on 18 December 2026: the gap exists in Open-Meteo's ERA5, ERA5-Land, ECMWF IFS and historical forecast data, so re-downloading won't fix it. `build_hourly.py` estimates these hours from the season and the other weather, and marks them in `boundary_layer_filled`. Tested on six years with real values: correlation 0.93 to 0.95, typical miss about 150 m.
-- Weather was first downloaded without naming a model, and Open-Meteo quietly mixed two: ERA5 and ECMWF IFS. Night wind fell from about 8 km/h to 5 km/h from late 2024 because the source changed, not the weather. Fixed on 24 December 2026 by asking for ERA5 only. The past forecasts needed in Stage 5 may have the same problem, so check them for jumps first.
+- Weather was first downloaded without naming a model, and Open-Meteo quietly mixed two: ERA5 and ECMWF IFS. Night wind fell from about 8 km/h to 5 km/h from late 2024 because the source changed, not the weather. Fixed on 24 December 2026 by asking for ERA5 only. Any archived forecasts used later need the same check for jumps.
 - PM2.5, 2018 to 2024: most readings appear twice, at HH:00 and HH:30 with the same value. The HH:30 copy matches the same hour's HH:00 value 97% of the time (and the next hour's only 13%), so it belongs to hour HH. From 2025 only the HH:00 copy exists. After merging, 58,835 of 78,144 hours have a reading (75%). The 3% that differ are all in July to November 2023, and are averaged. Fixed in `clean_pm25.py`.
 - Fires: S-NPP and NOAA-20 agree well (daily counts correlate at 0.91; NOAA-20 sees 3% more in total). Most zero-fire days are in July and August (monsoon), which is real. But 13 days are outages where one satellite saw nothing and the other saw 100 or more fires, including S-NPP on 3 to 5 November 2024, at the peak of burning season. Fixed in `clean_fires.py`: it averages the two satellites and drops one on days it saw under a tenth of what the other did (31 days, which also catches partial outages).
 - Fires: NASA's acq_date and acq_time are in UTC. `clean_fires.py` converts them to India time (UTC+5:30). About 7% of detections, the night passes, move to the next day.
