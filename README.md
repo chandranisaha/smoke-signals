@@ -53,6 +53,14 @@ python src/check_trees.py      # checks the boosted trees and SHAP values
 python src/explain.py          # shows what drives the forecasts, saves a chart
 ```
 
+## Ranges and smog alerts
+
+```
+python src/ranges.py         # 90% ranges, and how often they held
+python src/check_ranges.py
+python src/alerts.py         # scores the alerts, saves a chart
+```
+
 ## Explore it
 
 ```
