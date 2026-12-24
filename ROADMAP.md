@@ -11,7 +11,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 3 | Explore: seasons, Diwali, fire season, wind | Exploratory data analysis (EDA) | done |
 | 4 | Build features, including "fires upwind of Delhi" | Feature engineering | done |
 | 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | done |
-| 6 | "Tomorrow = today" baseline, then linear regression | Baselines, regression, error metrics | |
+| 6 | "Tomorrow = today" baseline, then linear regression | Baselines, regression, error metrics | done |
 | 7 | XGBoost and SHAP | Gradient-boosted trees, explaining predictions | |
 | 8 | LSTM | Neural networks for sequences | |
 | 9 | Time-series Transformer | Attention, and when it is worth the cost | |
@@ -54,6 +54,23 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 - Scores cover October to January, when it matters. Every model is scored on the same days.
 - Why not random test days: the same simple model looks 7 to 9% better when tested on random days than on whole unseen seasons (`check_backtest.py`).
 - Weather forecasts for the days ahead are left out of the main models. Real archived forecasts that include wind only start in 2024. Open-Meteo's historical forecast API goes back further, but it joins the first hours of each new forecast run, so for a forecast made the evening before it would leak the future. The previous runs API has true 1 to 3 day old forecasts. Trying them is a possible extra for the 2024 to 2026 seasons.
+
+## First model results (Stage 6)
+
+Average miss (MAE, in µg/m³), October to January of the three practice seasons:
+
+| Days ahead | Same as today | Usual for the date | Linear regression |
+|---|---|---|---|
+| 1 | 45.3 | 47.7 | 36.8 |
+| 2 | 58.9 | 48.0 | 45.3 |
+| 3 | 59.9 | 48.1 | 46.9 |
+
+- There are two baselines because "same as today" gets weak after one day. "Usual for the date" is the average of past years within 10 days of the same date, and it is the one to beat at 2 and 3 days.
+- One day ahead, regression cuts the miss of the better baseline by 8.5 (4.5 to 12.9 when whole weeks are redrawn). At 2 and 3 days the gain over "usual for the date" is 2.7 and 1.2, and could be zero. In 2023-24 that baseline won at both.
+- The model fits the log of PM2.5, then scales the forecast up so it is not too low on average. About ten versions were tried on the practice seasons. The top few were within about 1 point of each other.
+- It misses the worst days. When PM2.5 reached 250 or more, forecasts were too low by 65 on average one day ahead and about 100 at two and three days. Stage 10 has to deal with this before any alerts.
+- Taking the two fire features out changes the average miss by 0.6 or less, which could be luck. So there is no proof yet that fires help this model.
+- The weights can't be read as causes. Temperature gets the largest one partly because it stands in for the time of year.
 
 ## Known data problems
 
