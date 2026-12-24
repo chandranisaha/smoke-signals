@@ -11,3 +11,6 @@ data/processed/
 .vscode/
 .ipynb_checkpoints/
 __pycache__/
+
+# built by src/build_dashboard.py, changes every day
+site/index.html
