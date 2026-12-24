@@ -64,9 +64,13 @@ def linear_regression(train_x: pd.DataFrame, train_y: pd.Series, test_x: pd.Data
     return np.exp(forecast(regression_inputs(test_x))) * correction
 
 
-def boosted_trees(train_x: pd.DataFrame, train_y: pd.Series, test_x: pd.DataFrame) -> np.ndarray:
-    """Many small decision trees, also fitted to the log of PM2.5."""
+def fit_trees(train_x: pd.DataFrame, train_y: pd.Series) -> tuple[BoostedTrees, float]:
+    """Many small decision trees, also fitted to the log of PM2.5. Returns the correction too."""
     x, log_y = train_x.to_numpy(), np.log(train_y.to_numpy())
     model = BoostedTrees(trees=100, depth=3).fit(x, log_y)
-    correction = np.exp(log_y - model.predict(x)).mean()
+    return model, np.exp(log_y - model.predict(x)).mean()
+
+
+def boosted_trees(train_x: pd.DataFrame, train_y: pd.Series, test_x: pd.DataFrame) -> np.ndarray:
+    model, correction = fit_trees(train_x, train_y)
     return np.exp(model.predict(test_x.to_numpy())) * correction
