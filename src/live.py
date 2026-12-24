@@ -78,6 +78,9 @@ def fetch_pm25(key: str, day: pd.Timestamp) -> pd.Series:
 def fetch_fires(key: str, day: pd.Timestamp) -> pd.DataFrame:
     """NOAA-20 detections of the last few days, without factories."""
     live = fetch_chunk(key, "VIIRS_NOAA20_NRT", day - pd.Timedelta(days=4), 5)
+    if live.empty:
+        # Even in the monsoon, 5 days with nothing hot at all means a broken feed.
+        raise SystemExit("No forecast: the satellite feed is empty.")
     live["time"] = pd.to_datetime(live["acq_date"] + live["acq_time"].astype(str).str.zfill(4),
                                   format="%Y-%m-%d%H%M") + pd.Timedelta(hours=5, minutes=30)
     # The archive knows where the factories are.
@@ -159,8 +162,8 @@ def main() -> None:
     weather = fetch_weather(f"{day - pd.Timedelta(days=DAYS_BACK):%Y-%m-%d}", f"{day:%Y-%m-%d}")
 
     features = live_features(day, pm25, fires, weather)
-    if features.isna().loc[day, [n for n in features if n != "pm25_last_6h" and n != "pm25_day_before"
-                                 and n != "pm25_last_7d"]].any():
+    can_be_missing = ["pm25_last_6h", "pm25_day_before", "pm25_last_7d"]   # the model copes without these
+    if features.loc[day].drop(can_be_missing).isna().any():
         raise SystemExit(f"No forecast: too little recent data.\n{features.loc[day].to_string()}")
 
     by_day = pm25.resample("D")
