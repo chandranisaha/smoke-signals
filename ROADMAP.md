@@ -15,7 +15,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 7 | Boosted trees and SHAP, written in numpy | Gradient-boosted trees, explaining predictions | done |
 | 8 | LSTM | Neural networks for sequences | |
 | 9 | Time-series Transformer | Attention, and when it is worth the cost | |
-| 10 | Conformal prediction and smog alerts | Prediction ranges with a coverage guarantee | |
+| 10 | Conformal prediction and smog alerts | Prediction ranges with a coverage guarantee | done |
 | 11 | "What if there were no fires?" | What-if analysis and its limits | |
 | 12 | Live dashboard and write-up | Deployment, presenting results | |
 
@@ -32,9 +32,9 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 
 ## What the charts show (Stage 3)
 
-- November is the worst month (median 185) and August the cleanest (26). In winter, the air is worst around 1 am and best around 4 pm.
-- On the five Diwali nights with enough readings, PM2.5 averaged 210 to 457, against 126 to 267 the night before.
-- From 2018-21 to 2024-26, detected fires fell by 84% between 15 October and 15 November, while average PM2.5 fell by 18%. This does not prove fires matter little: farmers may be burning when no satellite is overhead, and other sources and the weather also change.
+- December is the worst month (median 191), just ahead of November (183), and August is the cleanest (27). In winter, the air is worst around midnight and best around 4 pm.
+- On the seven Diwali nights with enough readings, PM2.5 averaged 210 to 457, against 126 to 267 the night before.
+- From 2018-21 to 2024-26, detected fires fell by 84% between 15 October and 15 November, while average PM2.5 fell by 17%. This does not prove fires matter little: farmers may be burning when no satellite is overhead, and other sources and the weather also change.
 - In 1 to 20 November, days after many fires had a median of 262 against 186 when the wind came from the north-west, but 188 against 171 for other winds. Resampling the years puts the north-west gap at 33 to 104. The gap for other winds could be zero. The groups are small (21 to 59 days), so treat this as a lead for Stage 4, not proof.
 
 ## Decisions about the features (Stage 4)
@@ -42,7 +42,7 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 - A forecast is made at 6 pm each day for the average PM2.5 of the next 1, 2 and 3 days. Features may only use what was measured before 6 pm. `check_features.py` tests this.
 - `fires_upwind_3d` counts the last 3 days of fires, weighted by how directly the last 12 hours of wind blows from them.
 - Several versions were compared on 2018 to 2023 only, so that later years stay unseen for testing. The simplest good one was kept.
-- In October and November, adding upwind fires to a basic model (current PM2.5 and time of year) cuts the error by 2.1% one day ahead, 1.6% two days ahead and 0.1% three days ahead. The plain fire count does not help beyond one day. The gains are small and come from about 200 days, so Stage 7 has to confirm them.
+- In October and November, adding upwind fires to a basic model (current PM2.5 and time of year) cuts the error by 1.4% one day ahead, changes nothing two days ahead and adds 1% three days ahead. The plain fire count is worse at all three. The one-day gain is small, so Stage 7 has to confirm it.
 - The features use ERA5 weather, which is published about 5 days late. A live version (Stage 12) will need another source for the last few days.
 - Weather forecasts for the days ahead are not in the table. Stage 5 explains why.
 
@@ -52,7 +52,7 @@ Why the embassy monitor and not the government (CPCB) network: OpenAQ's copy of 
 - Practice seasons: 2021-22, 2022-23 and 2023-24. All choices are made on these.
 - Final test: 2024-25, 2025-26 and July to November 2026. To be looked at once, at the end.
 - Scores cover October to January, when it matters. Every model is scored on the same days.
-- Why not random test days: the same simple model looks 7 to 9% better when tested on random days than on whole unseen seasons (`check_backtest.py`).
+- Why not random test days: the same simple model looks 6 to 10% better when tested on random days than on whole unseen seasons (`check_backtest.py`).
 - Weather forecasts for the days ahead are left out of the main models. Real archived forecasts that include wind only start in 2024. Open-Meteo's historical forecast API goes back further, but it joins the first hours of each new forecast run, so for a forecast made the evening before it would leak the future. The previous runs API has true 1 to 3 day old forecasts. Trying them is a possible extra for the 2024 to 2026 seasons.
 
 ## First model results (Stage 6)
@@ -61,39 +61,50 @@ Average miss (MAE, in µg/m³), October to January of the three practice seasons
 
 | Days ahead | Same as today | Usual for the date | Linear regression |
 |---|---|---|---|
-| 1 | 45.3 | 47.7 | 36.8 |
-| 2 | 58.9 | 48.0 | 45.3 |
-| 3 | 59.9 | 48.1 | 46.9 |
+| 1 | 44.3 | 49.8 | 36.4 |
+| 2 | 54.0 | 49.9 | 43.1 |
+| 3 | 57.0 | 50.1 | 45.5 |
 
 - There are two baselines because "same as today" gets weak after one day. "Usual for the date" is the average of past years within 10 days of the same date, and it is the one to beat at 2 and 3 days.
-- One day ahead, regression cuts the miss of the better baseline by 8.5 (4.5 to 12.9 when whole weeks are redrawn). At 2 and 3 days the gain over "usual for the date" is 2.7 and 1.2, and could be zero. In 2023-24 that baseline won at both.
-- The model fits the log of PM2.5, then scales the forecast up so it is not too low on average. About ten versions were tried on the practice seasons. The top few were within about 1 point of each other.
-- It misses the worst days. When PM2.5 reached 250 or more, forecasts were too low by 65 on average one day ahead and about 100 at two and three days. Stage 10 has to deal with this before any alerts.
-- Taking the two fire features out changes the average miss by 0.6 or less, which could be luck. So there is no proof yet that fires help this model.
+- One day ahead, regression cuts the miss of the better baseline by 7.9 (4.0 to 11.7 when whole weeks are redrawn). At 2 days it beats "usual for the date" by 6.7 (1.0 to 12.3). At 3 days the gain is 4.6, but it could be zero. In 2023-24 that baseline won at 3 days.
+- The model fits the log of PM2.5, then scales the forecast up so it is not too low on average. About ten versions were tried on the practice seasons. The top few were within about 2 points of each other.
+- It misses the worst days. When PM2.5 reached 250 or more, forecasts were too low by 60 on average one day ahead, 83 at two days and 90 at three. Stage 10 has to deal with this before any alerts.
+- Taking the two fire features out changes the average miss by less than 1, which could be luck. So there is no proof yet that fires help this model.
 - The weights can't be read as causes. Temperature gets the largest one partly because it stands in for the time of year.
 
 ## Boosted trees and SHAP (Stage 7)
 
 - XGBoost and scikit-learn can't run on this machine: Windows blocks their compiled files. `trees.py` uses XGBoost's method for squared error, in numpy. `check_trees.py` checks the splits against a brute-force search and the SHAP values against the textbook formula. It has not been compared with XGBoost itself.
-- Trees do not beat linear regression. Average miss 1, 2 and 3 days ahead: 36.7, 43.9 and 48.4, against 36.8, 45.3 and 46.9. Each gap could be luck.
-- Forty-eight settings were tried on the practice seasons (tree depth, number of trees, log or plain PM2.5, trees on top of regression). The best of each kind were within about 1 point, so more tuning won't help much. The limit is more likely the inputs: only 765 to 1,250 training days, and nothing about tomorrow's weather.
-- Days of 250 or more are still forecast too low, by 58, 91 and 101.
-- SHAP: recent PM2.5 moves a one-day forecast the most (57% up or down), then the time of year (24%). Fires move it 4% on a typical day.
-- With 2,000 or more fires in 3 days, fires push the one-day forecast up by 10% when the wind blows mostly from them (40 days) and 2% when it does not (22 days). So the model did learn the upwind idea.
-- That does not make the forecasts clearly better. With the fire features, the one-day miss is 0.2 to 0.9 smaller in all six random restarts, but the range from redrawing weeks includes zero each time. At 2 and 3 days there is no steady gain. Stage 4 asked whether trees would confirm the fire features: they don't, so far.
+- Trees do not beat linear regression. Average miss 1, 2 and 3 days ahead: 36.0, 42.7 and 47.0, against 36.4, 43.1 and 45.5. Each gap could be luck.
+- Forty-eight settings were tried on the practice seasons (tree depth, number of trees, log or plain PM2.5, trees on top of regression). The best of each kind were within about 1 point, so more tuning won't help much. The limit is more likely the inputs: only 923 to 1,505 training days, and nothing about tomorrow's weather.
+- Days of 250 or more are still forecast too low, by 59, 81 and 93.
+- SHAP: recent PM2.5 moves a one-day forecast the most (71% up or down), then the time of year (18%). Fires move it 4% on a typical day.
+- With 2,000 or more fires in 3 days, fires push the one-day forecast up by 11% when the wind blows mostly from them (53 days) and 2% when it does not (29 days). So the model did learn the upwind idea.
+- That does not make the forecasts clearly better. Over six random restarts, adding the fire features changes the one-day miss by anything from 0.3 worse to 1.1 better. There is no steady gain at 2 or 3 days either. Stage 4 asked whether trees would confirm the fire features: they don't, so far.
+
+## Ranges and smog alerts (Stage 10)
+
+- Each forecast gets a range meant to hold the real value 90% of the time (`ranges.py`). The method is conformal prediction: forecast each past season without having trained on it, record the misses, and use those as the range. It is built on linear regression, which does as well as the trees and is simpler.
+- On the practice seasons the ranges held 87%, 91% and 91% of the time, 1, 2 and 3 days ahead. By season it runs from 83% to 95%. The method promises 90% only if new seasons behave like old ones, and they don't exactly.
+- The ranges are wide: 164, 201 and 211 µg/m³ on average. That is how uncertain these forecasts are. For forecasts under 150 they held 84% of the time.
+- A version that widens or narrows itself after each miss was also tried. It gave wider ranges for little or no gain, so the simple one was kept.
+- Alerts (`alerts.py`) warn when the chance of a severe day (250 or more) is at least 30%. That suits someone who thinks a missed severe day is a bit over twice as bad as a false alarm.
+- Out of 61 severe days, the alerts caught 37, 33 and 33, with 45, 50 and 50 false alarms. Waiting for the forecast itself to reach 250 catches 26, 10 and 10. So more severe days are caught, but over half the alerts are false.
+- Chances up to 50% are about right. Above that they are too confident: we said 61% on average and it happened 42% of the time.
 
 ## Known data problems
 
+- PM2.5, found in Stage 10 and fixed on 24 December 2026: the download asked OpenAQ for 1,000 rows a month. Until 2024 most hours are listed twice, so a month can have 1,488 rows, and 57 of 108 months lost their last days (often everything after the 21st). It showed up as a gap at the same dates each month in the range chart. The fix added 8,166 good hours and changed no earlier reading. Everything from Stage 2 on was run again and the numbers in this file are the new ones. The main choices all held.
 - Boundary layer height is empty from 1 January to 30 June 2024 (4,368 hours). Checked on 18 December 2026: the gap exists in Open-Meteo's ERA5, ERA5-Land, ECMWF IFS and historical forecast data, so re-downloading won't fix it. `build_hourly.py` estimates these hours from the season and the other weather, and marks them in `boundary_layer_filled`. Tested on six years with real values: correlation 0.93 to 0.95, typical miss about 150 m.
 - Weather was first downloaded without naming a model, and Open-Meteo quietly mixed two: ERA5 and ECMWF IFS. Night wind fell from about 8 km/h to 5 km/h from late 2024 because the source changed, not the weather. Fixed on 24 December 2026 by asking for ERA5 only. Any archived forecasts used later need the same check for jumps.
-- PM2.5, 2018 to 2024: most readings appear twice, at HH:00 and HH:30 with the same value. The HH:30 copy matches the same hour's HH:00 value 97% of the time (and the next hour's only 13%), so it belongs to hour HH. From 2025 only the HH:00 copy exists. After merging, 58,835 of 78,144 hours have a reading (75%). The 3% that differ are all in July to November 2023, and are averaged. Fixed in `clean_pm25.py`.
+- PM2.5, 2018 to 2024: most readings appear twice, at HH:00 and HH:30 with the same value. The HH:30 copy matches the same hour's HH:00 value 96% of the time (and the next hour's only 12%), so it belongs to hour HH. From 2025 only the HH:00 copy exists. After merging, 67,004 of 78,144 hours have a reading (86%). The 4% that differ are all in July to November 2023, and are averaged. Fixed in `clean_pm25.py`.
 - Fires: S-NPP and NOAA-20 agree well (daily counts correlate at 0.91; NOAA-20 sees 3% more in total). Most zero-fire days are in July and August (monsoon), which is real. But 13 days are outages where one satellite saw nothing and the other saw 100 or more fires, including S-NPP on 3 to 5 November 2024, at the peak of burning season. Fixed in `clean_fires.py`: it averages the two satellites and drops one on days it saw under a tenth of what the other did (31 days, which also catches partial outages).
 - Fires: NASA's acq_date and acq_time are in UTC. `clean_fires.py` converts them to India time (UTC+5:30). About 7% of detections, the night passes, move to the next day.
 - Fires: about 1% of detections are factories and other fixed heat sources, not farm fires. NASA labels them in the archive but not in the real-time data used for October and November 2026. There, `clean_fires.py` drops detections in 1 km squares where the archive keeps finding a fixed source. Tested on October and November 2025, this caught all 473 fixed-source detections and wrongly dropped 99 of 26,769 others.
 - Fires: from October 2026 only NOAA-20 is available, so an outage in that season can't be spotted by comparing satellites.
 - Fires: satellites can't see through cloud. On October and November days with 90% or more midday cloud over Punjab, detections drop by about two thirds. On 14 November 2019 both satellites together saw almost nothing (5 each) under full cloud, while Delhi was at 400. This is why the fire features add up 3 days.
 - Fires: detections fall from about 145,000 a year (2021) to about 59,000 (2025). Part of this may be less burning, and part may be farmers burning outside the satellites' overpass times. Keep this in mind before claiming fires "matter less" in later years.
-- PM2.5: 6,805 empty values, 124 small negative values (down to -15) and 248 values of 1000 or more (mostly exactly 1990, an error code). `clean_pm25.py` removes 434 bad hours: 243 error codes, 2 readings that are part error, 124 negatives and one sensor stuck at 59 for 65 hours. It keeps one 1990, on the morning after Diwali 2018, because the hours on each side read 1680 and 1020.
+- PM2.5: 8,735 empty values, 126 small negative values (down to -15) and 249 values of 1000 or more (mostly exactly 1990, an error code). `clean_pm25.py` removes 437 bad hours: 244 error codes, 2 readings that are part error, 126 negatives and one sensor stuck at 59 for 65 hours. It keeps one 1990, on the morning after Diwali 2018, because the hours on each side read 1680 and 1020.
 - PM2.5, October 2019 to September 2021: about 26% of readings repeat the previous hour exactly, against 5% in other years. The feed seems to be reusing old values. We can't recover the real ones, so hour-to-hour changes in this period are less reliable. Daily averages should suffer much less.
-- PM2.5 coverage is uneven within days. In 2023 only 199 days have 18 or more hours of good readings, even though most days have some. Any daily average needs a minimum number of hours.
-- PM2.5 on Diwali night: there are no readings between midnight and 2 am in any year from 2021 to 2026. In 2021, 2023, 2025 and 2026 the monitor stopped late that evening. We don't know why. The true peaks are probably higher than our data shows, and the models can't learn from them.
+- PM2.5 coverage is uneven within days. The number of days with 18 or more hours of good readings runs from 264 (2018) to 348 (2025). Any daily average needs a minimum number of hours.
+- PM2.5 on Diwali night: there are no readings between midnight and 2 am in any year from 2021 to 2026. In 2021 and from 2023 to 2026 the monitor stopped late that evening. We don't know why. The true peaks are probably higher than our data shows, and the models can't learn from them.
