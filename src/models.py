@@ -5,6 +5,8 @@ from collections.abc import Callable
 import numpy as np
 import pandas as pd
 
+from trees import BoostedTrees
+
 
 def same_as_today(train_x: pd.DataFrame, train_y: pd.Series, test_x: pd.DataFrame) -> np.ndarray:
     """Baseline: the coming days will be like the last 24 hours."""
@@ -60,3 +62,11 @@ def linear_regression(train_x: pd.DataFrame, train_y: pd.Series, test_x: pd.Data
     # Scaling by the average leftover corrects for that (Duan's smearing).
     correction = np.exp(log_y - forecast(past)).mean()
     return np.exp(forecast(regression_inputs(test_x))) * correction
+
+
+def boosted_trees(train_x: pd.DataFrame, train_y: pd.Series, test_x: pd.DataFrame) -> np.ndarray:
+    """Many small decision trees, also fitted to the log of PM2.5."""
+    x, log_y = train_x.to_numpy(), np.log(train_y.to_numpy())
+    model = BoostedTrees(trees=100, depth=3).fit(x, log_y)
+    correction = np.exp(log_y - model.predict(x)).mean()
+    return np.exp(model.predict(test_x.to_numpy())) * correction

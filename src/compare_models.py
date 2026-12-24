@@ -4,12 +4,13 @@ import numpy as np
 import pandas as pd
 
 from backtest import SMOG_MONTHS, load, run, score
-from models import linear_regression, same_as_today, usual_for_the_date
+from models import boosted_trees, linear_regression, same_as_today, usual_for_the_date
 
 MODELS = {
     "same as today": same_as_today,
     "usual for the date": usual_for_the_date,
     "linear regression": linear_regression,
+    "boosted trees": boosted_trees,
 }
 
 
@@ -42,9 +43,10 @@ def main() -> None:
     print(score(results, by=["ahead", "model"]).to_string())
     print("\nAverage miss (MAE) by season:")
     print(score(results, by=["ahead", "season", "model"])["mae"].unstack("model").to_string())
-    for baseline in ["same as today", "usual for the date"]:
-        print(f"\nHow much linear regression cuts the average miss of '{baseline}':")
-        print(gap_range(results, "linear regression", baseline).to_string())
+    for model, other in [("linear regression", "same as today"), ("linear regression", "usual for the date"),
+                         ("boosted trees", "linear regression")]:
+        print(f"\nHow much smaller the average miss is with '{model}' than with '{other}':")
+        print(gap_range(results, model, other).to_string())
 
 
 if __name__ == "__main__":
