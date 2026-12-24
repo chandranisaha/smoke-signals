@@ -12,7 +12,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 4 | Build features, including "fires upwind of Delhi" | Feature engineering | done |
 | 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | done |
 | 6 | "Tomorrow = today" baseline, then linear regression | Baselines, regression, error metrics | done |
-| 7 | XGBoost and SHAP | Gradient-boosted trees, explaining predictions | |
+| 7 | Boosted trees and SHAP, written in numpy | Gradient-boosted trees, explaining predictions | done |
 | 8 | LSTM | Neural networks for sequences | |
 | 9 | Time-series Transformer | Attention, and when it is worth the cost | |
 | 10 | Conformal prediction and smog alerts | Prediction ranges with a coverage guarantee | |
@@ -71,6 +71,16 @@ Average miss (MAE, in µg/m³), October to January of the three practice seasons
 - It misses the worst days. When PM2.5 reached 250 or more, forecasts were too low by 65 on average one day ahead and about 100 at two and three days. Stage 10 has to deal with this before any alerts.
 - Taking the two fire features out changes the average miss by 0.6 or less, which could be luck. So there is no proof yet that fires help this model.
 - The weights can't be read as causes. Temperature gets the largest one partly because it stands in for the time of year.
+
+## Boosted trees and SHAP (Stage 7)
+
+- XGBoost and scikit-learn can't run on this machine: Windows blocks their compiled files. `trees.py` uses XGBoost's method for squared error, in numpy. `check_trees.py` checks the splits against a brute-force search and the SHAP values against the textbook formula. It has not been compared with XGBoost itself.
+- Trees do not beat linear regression. Average miss 1, 2 and 3 days ahead: 36.7, 43.9 and 48.4, against 36.8, 45.3 and 46.9. Each gap could be luck.
+- Forty-eight settings were tried on the practice seasons (tree depth, number of trees, log or plain PM2.5, trees on top of regression). The best of each kind were within about 1 point, so more tuning won't help much. The limit is more likely the inputs: only 765 to 1,250 training days, and nothing about tomorrow's weather.
+- Days of 250 or more are still forecast too low, by 58, 91 and 101.
+- SHAP: recent PM2.5 moves a one-day forecast the most (57% up or down), then the time of year (24%). Fires move it 4% on a typical day.
+- With 2,000 or more fires in 3 days, fires push the one-day forecast up by 10% when the wind blows mostly from them (40 days) and 2% when it does not (22 days). So the model did learn the upwind idea.
+- That does not make the forecasts clearly better. With the fire features, the one-day miss is 0.2 to 0.9 smaller in all six random restarts, but the range from redrawing weeks includes zero each time. At 2 and 3 days there is no steady gain. Stage 4 asked whether trees would confirm the fire features: they don't, so far.
 
 ## Known data problems
 
