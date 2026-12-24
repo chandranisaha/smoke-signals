@@ -102,6 +102,22 @@ Average miss (MAE, in µg/m³), October to January of the three practice seasons
 - Better evidence comes from models that track smoke through the air. For October and November 2021, [one such study](https://doi.org/10.1016/j.heliyon.2023.e16939) puts the highest daily share of fires in Delhi's pollution at about 30 to 35%. For the same months of 2025, [CSE](https://www.cseindia.org/Year-end-Post-stubble-pollution-Dec2025.pdf), using SAFAR's estimates, gives 4.2% on average and just over 22% on the worst day.
 - What this project can say: it forecasts smog, but it can't say how much of the smog comes from fires.
 
+## Final test: the plan
+
+Written and committed before any final season was scored. `final_test.py` runs it.
+
+- Seasons: 2024-25, 2025-26 and October to November 2026. Scores cover October to January.
+- Nothing is changed after seeing the results. If they are bad, they are reported as bad.
+- The neural networks (Stages 8 and 9) are not part of it. If they are built later, these seasons will no longer be a fair test for them.
+
+Questions, all judged by average miss (MAE) with the range from redrawing weeks:
+
+1. Does linear regression beat the better baseline? That is "same as today" at 1 day and "usual for the date" at 2 and 3 days. On the practice seasons it was better by 7.9, 6.7 and 4.6.
+2. Do boosted trees beat linear regression? Expected: no clear difference.
+3. Does linear regression do better with the fire features than without them? Expected: no clear difference.
+4. Do the 90% ranges hold about 90% of the time?
+5. How many severe days do the 30% alerts catch, and with how many false alarms?
+
 ## Known data problems
 
 - PM2.5, found in Stage 10 and fixed on 24 December 2026: the download asked OpenAQ for 1,000 rows a month. Until 2024 most hours are listed twice, so a month can have 1,488 rows, and 57 of 108 months lost their last days (often everything after the 21st). It showed up as a gap at the same dates each month in the range chart. The fix added 8,166 good hours and changed no earlier reading. Everything from Stage 2 on was run again and the numbers in this file are the new ones. The main choices all held.
