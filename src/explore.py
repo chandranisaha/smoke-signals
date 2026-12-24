@@ -24,9 +24,9 @@ INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 INDIA_DAILY_LIMIT = 60   # India's 24-hour standard for PM2.5, µg/m³
 MIN_HOURS = 18           # a day needs this many readings to get an average
 
-# Diwali nights with at least 5 of 12 hourly readings. 2019 and 2022 have none,
-# 2024 has 1 and 2026 has 2, so those years can't be shown.
-DIWALI = ["2018-11-07", "2020-11-14", "2021-11-04", "2023-11-12", "2025-10-20"]
+# Diwali nights with at least 5 of 12 hourly readings. 2022 has none and 2026
+# has 2, so those years can't be shown.
+DIWALI = ["2018-11-07", "2019-10-27", "2020-11-14", "2021-11-04", "2023-11-12", "2024-10-31", "2025-10-20"]
 
 plt.rcParams.update({
     "font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 14,
@@ -84,7 +84,7 @@ def seasons(hourly: pd.DataFrame) -> None:
              "Typical (median) hourly PM2.5 in µg/m³, 2018 to 2026")
 
     top.bar(month.index, month, width=0.6, color=BLUE)
-    for m in (8, 11):
+    for m in (8, 12):
         top.text(m, month[m] + 4, f"{month[m]:.0f}", ha="center", color=INK, fontweight="bold")
     top.set_xticks(range(1, 13), ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
     top.set_title("By month", loc="left", fontsize=15, fontweight="bold")
@@ -102,10 +102,10 @@ def seasons(hourly: pd.DataFrame) -> None:
 
 def diwali(hourly: pd.DataFrame) -> None:
     top_value = 800
-    fig, axes = plt.subplots(len(DIWALI), 1, figsize=(8, 11), sharex=True, sharey=True)
-    fig.subplots_adjust(left=0.1, right=0.96, top=0.86, bottom=0.05, hspace=0.38)
+    fig, axes = plt.subplots(len(DIWALI), 1, figsize=(8, 14), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.1, right=0.96, top=0.89, bottom=0.04, hspace=0.38)
     headline(fig, "Diwali night brings a sharp spike in most years",
-             "Hourly PM2.5 in µg/m³. Shaded: 6 pm to 6 am on Diwali night.\nBreaks are missing readings. 2019, 2022, 2024 and 2026 had too few to show.")
+             "Hourly PM2.5 in µg/m³. Shaded: 6 pm to 6 am on Diwali night.\nBreaks are missing readings. 2022 and 2026 had too few to show.")
     for ax, date in zip(axes, DIWALI):
         day = pd.Timestamp(date)
         pm25 = hourly.loc[day - pd.Timedelta(days=2):day + pd.Timedelta(days=3), "pm25"]
