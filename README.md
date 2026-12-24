@@ -61,6 +61,13 @@ python src/check_ranges.py
 python src/alerts.py         # scores the alerts, saves a chart
 ```
 
+## What if there were no fires?
+
+```
+python src/what_if.py         # asks the models, then tests the answer with fake fires
+python src/check_what_if.py   # tests the method on made-up smog
+```
+
 ## Explore it
 
 ```
