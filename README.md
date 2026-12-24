@@ -44,6 +44,13 @@ python src/backtest.py         # lists the time-based splits
 python src/check_backtest.py   # checks them, and shows why random splits mislead
 ```
 
+## Compare the models
+
+```
+python src/compare_models.py   # scores on the practice seasons
+python src/check_models.py     # checks the maths and prints the regression weights
+```
+
 ## Explore it
 
 ```
