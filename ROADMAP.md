@@ -16,7 +16,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 8 | LSTM | Neural networks for sequences | |
 | 9 | Time-series Transformer | Attention, and when it is worth the cost | |
 | 10 | Conformal prediction and smog alerts | Prediction ranges with a coverage guarantee | done |
-| 11 | "What if there were no fires?" | What-if analysis and its limits | |
+| 11 | "What if there were no fires?" | What-if analysis and its limits | done |
 | 12 | Live dashboard and write-up | Deployment, presenting results | |
 
 ## Data sources
@@ -91,6 +91,16 @@ Average miss (MAE, in µg/m³), October to January of the three practice seasons
 - Alerts (`alerts.py`) warn when the chance of a severe day (250 or more) is at least 30%. That suits someone who thinks a missed severe day is a bit over twice as bad as a false alarm.
 - Out of 61 severe days, the alerts caught 37, 33 and 33, with 45, 50 and 50 false alarms. Waiting for the forecast itself to reach 250 catches 26, 10 and 10. So more severe days are caught, but over half the alerts are false.
 - Chances up to 50% are about right. Above that they are too confident: we said 61% on average and it happened 42% of the time.
+
+## What if there were no fires? (Stage 11)
+
+- Setting the fire features to zero lowers the next day's forecast for 15 October to 30 November by 26% with linear regression and 11% with boosted trees. If the models can't see recent PM2.5, it is 62% and 29%. Four reasonable setups, four very different answers (`what_if.py`).
+- Fake fires: give each autumn another year's fires, which can't have caused its smog. The models still blame them for 18%, 6%, 44% and 14%. Fires and smog arrive in the same weeks every year, so a model mixes up fires with the time of year.
+- The real fires score above 95% of the fake ones in all four setups. So the timing of the real fires does carry some information, but the size of the effect can't be read off. Taking the fake number away from the real one doesn't give the answer either.
+- `check_what_if.py` shows why, using made-up smog. When fires truly do nothing, linear regression still blames them for 32%, and the fake-fire test catches it. When the true effect is 41%, it says 60%.
+- Two more limits. From 25 October to 15 November there was never a 3-day stretch with fewer than 266 fires, so "no fires" is a situation the models have never seen. And recent PM2.5 already contains smoke from earlier fires, so models that know it understate the total.
+- Better evidence comes from models that track smoke through the air. For October and November 2021, [one such study](https://doi.org/10.1016/j.heliyon.2023.e16939) puts the highest daily share of fires in Delhi's pollution at about 30 to 35%. For the same months of 2025, [CSE](https://www.cseindia.org/Year-end-Post-stubble-pollution-Dec2025.pdf), using SAFAR's estimates, gives 4.2% on average and just over 22% on the worst day.
+- What this project can say: it forecasts smog, but it can't say how much of the smog comes from fires.
 
 ## Known data problems
 
