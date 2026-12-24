@@ -118,6 +118,24 @@ Questions, all judged by average miss (MAE) with the range from redrawing weeks:
 4. Do the 90% ranges hold about 90% of the time?
 5. How many severe days do the 30% alerts catch, and with how many false alarms?
 
+## Final test: the results
+
+Run once on 25 December 2026, straight after the plan was committed. Nothing was changed afterwards. Average miss (MAE, in µg/m³):
+
+| Days ahead | Same as today | Usual for the date | Linear regression | Boosted trees |
+|---|---|---|---|---|
+| 1 | 41.5 | 47.4 | 35.8 | 35.1 |
+| 2 | 52.5 | 47.8 | 45.5 | 44.7 |
+| 3 | 58.7 | 47.1 | 47.9 | 47.6 |
+
+1. One day ahead, regression beats the better baseline by 5.7 (1.8 to 10.2), or 14%. At 2 days the gain is 2.3 and could be zero. At 3 days it is no better than the average for the date. The practice seasons were kinder: 7.9, 6.7 and 4.6.
+2. Trees and regression can't be told apart, as expected.
+3. With the fire features the miss is 0.5, 0.4 and 0.8 smaller. All three could be zero, as expected.
+4. The 90% ranges held 91%, 92% and 91% of the time. This is the strongest result. When they failed, it was mostly because the air was worse than the top of the range.
+5. The alerts did worse than on the practice seasons. One day ahead they caught 20 of 45 severe days with 14 false alarms. Simply saying "today was severe, so tomorrow will be" caught 25 with 16. At 2 days the alerts caught 19 of 44, and at 3 days 12 of 43, about the same as that simple rule but with 4 to 5 fewer false alarms.
+
+What went wrong with the worst days: regression forecasts were 11 to 16 too low on average, and mid-November 2024 went far beyond the range (one day averaged over 600). The alerts are not good enough to rely on.
+
 ## Known data problems
 
 - PM2.5, found in Stage 10 and fixed on 24 December 2026: the download asked OpenAQ for 1,000 rows a month. Until 2024 most hours are listed twice, so a month can have 1,488 rows, and 57 of 108 months lost their last days (often everything after the 21st). It showed up as a gap at the same dates each month in the range chart. The fix added 8,166 good hours and changed no earlier reading. Everything from Stage 2 on was run again and the numbers in this file are the new ones. The main choices all held.
