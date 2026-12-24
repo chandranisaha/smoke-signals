@@ -46,7 +46,7 @@ def check_chances(results: pd.DataFrame) -> pd.DataFrame:
         group, observed=True).mean().round(0).astype(int).assign(days=group.value_counts())
 
 
-def chart(results: pd.DataFrame) -> None:
+def chart(results: pd.DataFrame, name: str = "6_ranges.png") -> None:
     results = results[results["ahead"] == 1]
     seasons = results["season"].unique()
     fig, axes = plt.subplots(len(seasons), 1, figsize=(8, 10), sharey=True)
@@ -78,7 +78,7 @@ def chart(results: pd.DataFrame) -> None:
     share = results["actual"].between(results["low"], results["high"]).mean()
     headline(fig, f"The 90% ranges held {share:.0%} of the time",
              "Daily average PM2.5 in Delhi (µg/m³), forecast one day ahead. Gaps are days without data")
-    save(fig, "6_ranges.png")
+    save(fig, name)
 
 
 def main() -> None:
