@@ -68,6 +68,13 @@ python src/what_if.py         # asks the models, then tests the answer with fake
 python src/check_what_if.py   # tests the method on made-up smog
 ```
 
+## Final test
+
+```
+python src/final_test.py --rehearse   # the report on the practice seasons
+python src/final_test.py              # the seasons kept aside until the end
+```
+
 ## Explore it
 
 ```
