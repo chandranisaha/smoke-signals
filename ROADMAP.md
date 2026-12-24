@@ -17,7 +17,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 9 | Time-series Transformer | Attention, and when it is worth the cost | |
 | 10 | Conformal prediction and smog alerts | Prediction ranges with a coverage guarantee | done |
 | 11 | "What if there were no fires?" | What-if analysis and its limits | done |
-| 12 | Live dashboard and write-up | Deployment, presenting results | |
+| 12 | Live dashboard and write-up | Deployment, presenting results | runs locally, not online yet |
 
 ## Data sources
 
@@ -135,6 +135,15 @@ Run once on 25 December 2026, straight after the plan was committed. Nothing was
 5. The alerts did worse than on the practice seasons. One day ahead they caught 20 of 45 severe days with 14 false alarms. Simply saying "today was severe, so tomorrow will be" caught 25 with 16. At 2 days the alerts caught 19 of 44, and at 3 days 12 of 43, about the same as that simple rule but with 4 to 5 fewer false alarms.
 
 What went wrong with the worst days: regression forecasts were 11 to 16 too low on average, and mid-November 2024 went far beyond the range (one day averaged over 600). The alerts are not good enough to rely on.
+
+## Live forecast and dashboard (Stage 12)
+
+- `live.py` makes the forecast from what was known at the latest 6 pm. PM2.5 and fires come from the same feeds as the training data. `check_live.py` replays three past days and gets exactly the training table's values.
+- ERA5 weather is about 5 days late, so the last days come from ECMWF IFS, which reads drier and calmer over Delhi. Used as it is, it pushes forecasts up by 8 to 10% in winter. A straight line per feature, learned from days at the same time of year when both exist, brings that down to about 1%. Single forecasts still move by about 4%.
+- The correction was learned on the winter of 2024-25 and checked on 2025-26.
+- If the monitor or a satellite feed is silent, no forecast is made. The page says so when its forecast is out of date.
+- The ranges are built from October to January misses, so don't rely on them in other months.
+- Models are not retrained automatically. The training data ends on 30 November 2026.
 
 ## Known data problems
 
