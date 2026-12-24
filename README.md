@@ -49,6 +49,8 @@ python src/check_backtest.py   # checks them, and shows why random splits mislea
 ```
 python src/compare_models.py   # scores on the practice seasons
 python src/check_models.py     # checks the maths and prints the regression weights
+python src/check_trees.py      # checks the boosted trees and SHAP values
+python src/explain.py          # shows what drives the forecasts, saves a chart
 ```
 
 ## Explore it
