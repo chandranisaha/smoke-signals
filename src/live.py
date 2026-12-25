@@ -6,7 +6,8 @@ The weather can't: ERA5 is published about 5 days late. So recent weather comes
 from the ECMWF IFS model, which reads drier and calmer over Delhi. Used as it
 is, it would push forecasts up by 6 to 10%, so it is first corrected to match ERA5.
 
-Needs the whole pipeline to have been run once. Output: data/processed/live.json
+Everything it needs from the past is in data/live/, packed by pack_live_data.py,
+so it runs without the raw downloads. Output: data/processed/live.json
 """
 
 import json
@@ -20,20 +21,23 @@ import requests
 from dotenv import load_dotenv
 
 import build_features
-from backtest import HORIZONS, feature_names, load, usable
+from backtest import HORIZONS, SMOG_MONTHS, feature_names, usable
 from build_features import FORECAST_HOUR, MIN_HOURS
-from clean_fires import FIRMS_DIR, find_not_farm_fires
+from clean_fires import square_of
 from clean_pm25 import find_bad
 from download_fires import ROOT, fetch_chunk
 from download_pm25 import PAGE_SIZE, fetch_page, to_rows
-from download_weather import LATITUDE, LONGITUDE, OUT_FILE as ERA5_FILE, URL as WEATHER_URL, VARIABLES
+from download_weather import LATITUDE, LONGITUDE, URL as WEATHER_URL, VARIABLES
 from models import linear_regression, usual_for_the_date
 from ranges import chance_of_reaching, limits, past_misses
 
 INDIA = ZoneInfo("Asia/Kolkata")
 OUT_FILE = ROOT / "data" / "processed" / "live.json"
-IFS_FILE = ROOT / "data" / "raw" / "weather_delhi_ifs.csv"
-IFS_START, IFS_END = "2024-10-01", "2026-11-30"   # to learn the correction from
+LIVE_DIR = ROOT / "data" / "live"
+TABLE_FILE = LIVE_DIR / "training_table.csv"
+IFS_FILE = LIVE_DIR / "weather_ifs.csv"
+ERA5_FILE = LIVE_DIR / "weather_era5.csv"
+FACTORIES_FILE = LIVE_DIR / "factory_squares.csv"
 
 DAYS_BACK = 9       # the longest feature looks back 7 days
 SEVERE = 250
@@ -46,6 +50,15 @@ def latest_forecast_day(now: datetime) -> pd.Timestamp:
     """The most recent day whose 6 pm has passed, in India."""
     now = pd.Timestamp(now.astimezone(INDIA)).tz_localize(None)
     return (now - pd.Timedelta(hours=FORECAST_HOUR)).normalize()
+
+
+def in_season(day: pd.Timestamp) -> bool:
+    """The ranges were built from October to January, so there are no forecasts for other months."""
+    return (day + pd.Timedelta(days=1)).month in SMOG_MONTHS
+
+
+def load_table() -> pd.DataFrame:
+    return pd.read_csv(TABLE_FILE, parse_dates=["day"], index_col="day")
 
 
 def fetch_weather(first: str, last: str) -> pd.DataFrame:
@@ -83,12 +96,8 @@ def fetch_fires(key: str, day: pd.Timestamp) -> pd.DataFrame:
         raise SystemExit("No forecast: the satellite feed is empty.")
     live["time"] = pd.to_datetime(live["acq_date"] + live["acq_time"].astype(str).str.zfill(4),
                                   format="%Y-%m-%d%H%M") + pd.Timedelta(hours=5, minutes=30)
-    # The archive knows where the factories are.
-    archive = pd.concat(pd.read_csv(f, usecols=["latitude", "longitude", "type"])
-                        for f in FIRMS_DIR.glob("VIIRS_*_SP_*.csv"))
-    both = pd.concat([live.assign(type=np.nan), archive[archive["type"] == 2]], ignore_index=True)
-    farm = ~find_not_farm_fires(both).to_numpy()[:len(live)]
-    live = live[farm & (live["time"] < day + pd.Timedelta(hours=FORECAST_HOUR)).to_numpy()]
+    farm = ~square_of(live).isin(pd.read_csv(FACTORIES_FILE)["square"])
+    live = live[farm & (live["time"] < day + pd.Timedelta(hours=FORECAST_HOUR))]
     return live[["time", "latitude", "longitude"]].assign(weight=1.0)
 
 
@@ -123,10 +132,8 @@ def correct(features: pd.DataFrame, lines: dict[str, np.ndarray]) -> pd.DataFram
 
 def both_weathers() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Daily weather features from IFS and from ERA5, for the same past days."""
-    if not IFS_FILE.exists():
-        fetch_weather(IFS_START, IFS_END).to_csv(IFS_FILE)
     ifs, era5 = (pd.read_csv(f, parse_dates=["time"], index_col="time") for f in (IFS_FILE, ERA5_FILE))
-    return weather_features(ifs), weather_features(era5.loc[IFS_START:IFS_END])
+    return weather_features(ifs), weather_features(era5)
 
 
 def live_features(day: pd.Timestamp, pm25: pd.Series, fires: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
@@ -138,7 +145,7 @@ def live_features(day: pd.Timestamp, pm25: pd.Series, fires: pd.DataFrame, weath
 
 
 def forecast(features: pd.DataFrame) -> list[dict]:
-    table = load()
+    table = load_table()
     names, days = feature_names(table), []
     for ahead in HORIZONS:
         rows, target = usable(table, ahead), f"target_{ahead}d"
@@ -153,10 +160,19 @@ def forecast(features: pd.DataFrame) -> list[dict]:
     return days
 
 
+def save(result: dict) -> None:
+    OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    OUT_FILE.write_text(json.dumps(result, indent=1), encoding="utf-8")
+    print(json.dumps(result, indent=1))
+
+
 def main() -> None:
     load_dotenv(ROOT / ".env")
     now = datetime.now(INDIA)
     day = latest_forecast_day(now)
+    if not in_season(day):
+        save({"paused": True, "as_of": f"{day:%Y-%m-%d}T{FORECAST_HOUR}:00"})
+        return
     pm25 = fetch_pm25(os.environ["OPENAQ_API_KEY"], day)
     fires = fetch_fires(os.environ["FIRMS_MAP_KEY"], day)
     weather = fetch_weather(f"{day - pd.Timedelta(days=DAYS_BACK):%Y-%m-%d}", f"{day:%Y-%m-%d}")
@@ -181,8 +197,7 @@ def main() -> None:
                    "wind_from": round(float(np.rad2deg(np.arctan2(f["wind_from_east"], f["wind_from_north"])) % 360)),
                    "fires_3d": round(f["fires_3d"])},
     }
-    OUT_FILE.write_text(json.dumps(result, indent=1), encoding="utf-8")
-    print(json.dumps(result, indent=1))
+    save(result)
 
 
 if __name__ == "__main__":

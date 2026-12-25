@@ -3,6 +3,8 @@
 The live code builds its inputs from live feeds. For past days we can compare
 them with the training table: PM2.5 and fires must be identical, and the
 corrected weather must not move the forecasts much.
+
+Without API keys the past days are skipped and the rest still runs.
 """
 
 import os
@@ -12,9 +14,10 @@ import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 
-from backtest import HORIZONS, SMOG_MONTHS, feature_names, load, usable
-from live import INDIA, ROOT, both_weathers, correct, fetch_fires, fetch_pm25, fetch_weather, \
-    latest_forecast_day, learn_correction, live_features
+from backtest import HORIZONS, feature_names, usable
+import live
+from live import FACTORIES_FILE, INDIA, ROOT, both_weathers, correct, fetch_fires, fetch_pm25, fetch_weather, \
+    in_season, latest_forecast_day, learn_correction, live_features, load_table
 from models import linear_regression
 
 
@@ -23,6 +26,28 @@ def check_clock() -> None:
                        ("2026-12-25 00:10", "2026-12-24")]:
         assert latest_forecast_day(pd.Timestamp(clock, tz=INDIA).to_pydatetime()) == pd.Timestamp(day)
     print("Clock: a new forecast starts at 6 pm in India")
+
+
+def check_season() -> None:
+    for as_of, forecasting in [("2026-09-29", False), ("2026-09-30", True), ("2027-01-30", True), ("2027-01-31", False)]:
+        assert in_season(pd.Timestamp(as_of)) == forecasting, as_of
+    print("Season: the first forecast is for 1 October, the last for 31 January")
+
+
+def check_factories() -> None:
+    """One made-up detection in a known factory square and one in a field: only the field stays."""
+    square = int(pd.read_csv(FACTORIES_FILE)["square"].iloc[0])
+    factory = (square // 100_000 / 100, square % 100_000 / 100)
+    field = (30.5, 75.5)
+    made_up = pd.DataFrame([factory, field], columns=["latitude", "longitude"])
+    made_up = made_up.assign(acq_date="2026-11-10", acq_time=800)
+    real, live.fetch_chunk = live.fetch_chunk, lambda *_: made_up.copy()
+    try:
+        left = fetch_fires("", pd.Timestamp("2026-11-10"))
+    finally:
+        live.fetch_chunk = real
+    assert list(zip(left["latitude"], left["longitude"])) == [field]
+    print("Fires: a detection at a known factory is dropped, one in a field is kept")
 
 
 def check_past_days(table: pd.DataFrame, dates: list[str]) -> None:
@@ -64,7 +89,12 @@ def check_correction(table: pd.DataFrame) -> None:
 
 if __name__ == "__main__":
     load_dotenv(ROOT / ".env")
-    features = load()
+    features = load_table()
     check_clock()
-    check_past_days(features, ["2026-10-20", "2026-11-05", "2026-11-29"])
+    check_season()
+    check_factories()
+    if os.getenv("OPENAQ_API_KEY") and os.getenv("FIRMS_MAP_KEY"):
+        check_past_days(features, ["2026-10-20", "2026-11-05", "2026-11-29"])
+    else:
+        print("Past days: SKIPPED, no API keys")
     check_correction(features)
