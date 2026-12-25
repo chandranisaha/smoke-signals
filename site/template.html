@@ -57,6 +57,7 @@ dl div { display: flex; justify-content: space-between; gap: 20px; padding: 10px
 dd { font-weight: 700; text-align: right; }
 .points { padding: 0; list-style: none; margin-top: 12px; }
 .points li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+footer a { color: inherit; }
 footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); padding: 20px 0 40px; }
 @media (max-width: 760px) {
   .hero, .two { grid-template-columns: 1fr; gap: 0; }
@@ -110,7 +111,7 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
     </div>
   </section>
 </main>
-<footer><div class="wrap">Data: US Embassy monitor through OpenAQ, NASA FIRMS, Open-Meteo (ERA5 and ECMWF IFS). Levels are India's official PM2.5 bands for a 24-hour average. A student project, not an official forecast.</div></footer>
+<footer><div class="wrap">Data: US Embassy monitor through EPA AirNow and OpenAQ (preliminary readings, not fully verified), NASA FIRMS, <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (ERA5 and ECMWF IFS, adjusted). Levels are India's official PM2.5 bands for a 24-hour average. A student project, not an official forecast.</div></footer>
 
 <script>
 const D = /*DATA*/null;
