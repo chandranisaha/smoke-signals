@@ -11,12 +11,17 @@ import json
 from live import OUT_FILE, ROOT
 
 TEMPLATE = ROOT / "site" / "template.html"
+PAUSED = ROOT / "site" / "paused.html"
 PAGE = ROOT / "site" / "index.html"
 MARK = "/*DATA*/null"
 
 
 def main() -> None:
     data = json.loads(OUT_FILE.read_text(encoding="utf-8"))
+    if data.get("paused"):
+        PAGE.write_bytes(PAUSED.read_bytes())
+        print(f"Saved {PAGE}, paused until October")
+        return
     template = TEMPLATE.read_text(encoding="utf-8")
     assert template.count(MARK) == 1
     PAGE.write_text(template.replace(MARK, json.dumps(data)), encoding="utf-8")
