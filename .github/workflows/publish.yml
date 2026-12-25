@@ -1,0 +1,49 @@
+name: publish
+
+# A new forecast starts at 6 pm in India, but the last reading can be over an
+# hour late. So it runs at about 8:30 pm, and again at 10:30 pm as a backup.
+# Times are in UTC, away from the full hour when GitHub is busiest.
+on:
+  schedule:
+    - cron: "7 15 * 10-12,1 *"
+    - cron: "7 17 * 10-12,1 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Does nothing until the repository variable PUBLISH is set to yes.
+    if: vars.PUBLISH == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # If a feed is down this step fails, and the last page stays up.
+      - run: python src/live.py
+        env:
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+      - run: python src/build_dashboard.py
+      - run: mkdir public && cp site/index.html public/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
