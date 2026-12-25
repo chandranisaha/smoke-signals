@@ -110,7 +110,15 @@ python src/build_dashboard.py   # writes site/index.html, open it in a browser
 python src/check_live.py        # replays past days to check the live inputs
 ```
 
-A new forecast starts at 6 pm in India. The training data ends on 30 November 2026.
+A new forecast starts at 6 pm in India. Forecasts run from October to January, the months the ranges were tested on. The training data ends on 30 November 2026.
+
+The past data it needs is in `data/live/`, so these commands work without the big downloads. `python src/pack_live_data.py` rebuilds that folder after new training data.
+
+## Data credits
+
+- PM2.5: US Embassy monitor in New Delhi, through EPA AirNow and OpenAQ. The readings are preliminary and not fully verified. `data/live/` holds averages worked out from them.
+- Fires: NASA FIRMS, part of NASA LANCE and ESDIS.
+- Weather: [Weather data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), adjusted as ROADMAP.md explains.
 
 ## Explore it
 

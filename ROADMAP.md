@@ -17,7 +17,7 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 9 | Time-series Transformer | Attention, and when it is worth the cost | |
 | 10 | Conformal prediction and smog alerts | Prediction ranges with a coverage guarantee | done |
 | 11 | "What if there were no fires?" | What-if analysis and its limits | done |
-| 12 | Live dashboard and write-up | Deployment, presenting results | runs locally, not online yet |
+| 12 | Live dashboard and write-up | Deployment, presenting results | daily job ready, not online yet |
 
 ## Data sources
 
@@ -144,6 +144,9 @@ What went wrong with the worst days: regression forecasts were 11 to 16 too low 
 - If the monitor or a satellite feed is silent, no forecast is made. The page says so when its forecast is out of date.
 - The ranges are built from October to January misses, so don't rely on them in other months.
 - Models are not retrained automatically. The training data ends on 30 November 2026.
+- `data/live/` holds the few files the live forecast needs (2.6 MB instead of 137 MB of fire data): the training table, two years of both weathers, and the 1 km squares with factories.
+- Two GitHub jobs: `check.yml` runs the checks on every push. `publish.yml` makes the forecast at about 8:30 pm and 10:30 pm India time and publishes the page. It is switched off until the repository variable PUBLISH is set to yes.
+- After 31 January the page says it is paused until October.
 
 ## Known data problems
 
