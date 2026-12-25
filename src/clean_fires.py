@@ -52,21 +52,29 @@ def load() -> pd.DataFrame:
     return fires.drop(columns=["acq_date", "acq_time"])
 
 
+def square_of(fires: pd.DataFrame) -> pd.Series:
+    """One number for the 1 km square each detection is in."""
+    return (
+        np.round(fires["latitude"] / SITE_GRID).astype(int) * 100_000
+        + np.round(fires["longitude"] / SITE_GRID).astype(int)
+    )
+
+
+def factory_squares(fires: pd.DataFrame) -> pd.Index:
+    """Squares where the archive repeatedly found a fixed heat source (type 2)."""
+    per_square = square_of(fires[fires["type"] == 2]).value_counts()
+    return per_square.index[per_square >= SITE_MIN_DETECTIONS]
+
+
 def find_not_farm_fires(fires: pd.DataFrame) -> pd.Series:
     """Factories, power plants and brick kilns are hot too, but aren't farm fires.
 
     NASA labels them in the archive (type 0 is a vegetation fire). Real-time
-    data has no labels, so there we drop detections in the 1 km squares where
-    the archive repeatedly found a fixed heat source (type 2).
+    data has no labels, so there we drop detections in the factory squares.
     """
-    square = (
-        np.round(fires["latitude"] / SITE_GRID).astype(int) * 100_000
-        + np.round(fires["longitude"] / SITE_GRID).astype(int)
-    )
-    per_square = square[fires["type"] == 2].value_counts()
-    sites = per_square.index[per_square >= SITE_MIN_DETECTIONS]
+    in_factory = square_of(fires).isin(factory_squares(fires))
     unlabelled = fires["type"].isna()
-    return (~unlabelled & (fires["type"] != 0)) | (unlabelled & square.isin(sites))
+    return (~unlabelled & (fires["type"] != 0)) | (unlabelled & in_factory)
 
 
 def find_working(counts: pd.DataFrame) -> pd.DataFrame:
