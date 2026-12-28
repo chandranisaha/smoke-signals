@@ -13,8 +13,8 @@ Each stage builds one piece of the project and teaches one idea. We finish a sta
 | 5 | Set up honest testing | Data leakage, time-based train/test splits, backtesting | done |
 | 6 | "Tomorrow = today" baseline, then linear regression | Baselines, regression, error metrics | done |
 | 7 | Boosted trees and SHAP, written in numpy | Gradient-boosted trees, explaining predictions | done |
-| 8 | LSTM | Neural networks for sequences | |
-| 9 | Time-series Transformer | Attention, and when it is worth the cost | |
+| 8 | LSTM | Neural networks for sequences | done |
+| 9 | Time-series Transformer | Attention, and when it is worth the cost | done |
 | 10 | Conformal prediction and smog alerts | Prediction ranges with a coverage guarantee | done |
 | 11 | "What if there were no fires?" | What-if analysis and its limits | done |
 | 12 | Live dashboard and write-up | Deployment, presenting results | daily job ready, not online yet |
@@ -82,6 +82,23 @@ Average miss (MAE, in µg/m³), October to January of the three practice seasons
 - With 2,000 or more fires in 3 days, fires push the one-day forecast up by 11% when the wind blows mostly from them (53 days) and 2% when it does not (29 days). So the model did learn the upwind idea.
 - That does not make the forecasts clearly better. Over six random restarts, adding the fire features changes the one-day miss by anything from 0.3 worse to 1.1 better. There is no steady gain at 2 or 3 days either. Stage 4 asked whether trees would confirm the fire features: they don't, so far.
 
+## Neural networks (Stages 8 and 9)
+
+- `networks.py` has a small LSTM and a small Transformer. Both read the last 7 or 14 days of the feature table in order, where the other models see one row. They run on GitHub (`networks.yml`), because Windows has started blocking Python on this machine.
+- `check_networks.py` proves three things: a forecast does not change when later days are scrambled, two runs give the same answer, and the networks do use the order of days. On made-up smog that depends only on the temperature three days ago, they miss by 2 to 3 where regression on one row misses by 25.
+- Four settings of each were tried on the practice seasons (7 or 14 days, size 16 or 32). Average miss of the best one:
+
+| Days ahead | Linear regression | LSTM (14 days, size 16) | Transformer (14 days, size 32) |
+|---|---|---|---|
+| 1 | 36.4 | 36.7 | 36.1 |
+| 2 | 43.1 | 44.3 | 42.5 |
+| 3 | 45.5 | 46.1 | 45.5 |
+
+- Neither can be told apart from linear regression: every gap could be luck. All eight settings were between 0.7 better and 3.3 worse. Picking the best of four also flatters these numbers a little.
+- So the forecast stays on linear regression. With only 923 to 1,505 training days, the data gives a network little to learn that a straight line misses, and boosted trees said the same in Stage 7.
+- These networks read daily values. Hourly ones were not tried.
+- They were built after the final test, so they were not scored on those seasons.
+
 ## Ranges and smog alerts (Stage 10)
 
 - Each forecast gets a range meant to hold the real value 90% of the time (`ranges.py`). The method is conformal prediction: forecast each past season without having trained on it, record the misses, and use those as the range. It is built on linear regression, which does as well as the trees and is simpler.
@@ -145,7 +162,7 @@ What went wrong with the worst days: regression forecasts were 11 to 16 too low 
 - The ranges are built from October to January misses, so don't rely on them in other months.
 - Models are not retrained automatically. The training data ends on 30 November 2026.
 - `data/live/` holds the few files the live forecast needs (2.6 MB instead of 137 MB of fire data): the training table, two years of both weathers, and the 1 km squares with factories.
-- Two GitHub jobs: `check.yml` runs the checks on every push. `publish.yml` makes the forecast at about 8:30 pm and 10:30 pm India time and publishes the page. It is switched off until the repository variable PUBLISH is set to yes.
+- GitHub jobs: `check.yml` runs the checks on every push. `publish.yml` makes the forecast after 6 pm India time and publishes the page. GitHub started it 4 to 5.5 hours late on its first three evenings, so it is scheduled early, three times. The page may appear around midnight. It is switched off until the repository variable PUBLISH is set to yes.
 - After 31 January the page says it is paused until October.
 
 ## Known data problems

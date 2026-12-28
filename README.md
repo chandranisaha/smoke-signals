@@ -12,7 +12,7 @@ I kept three smog seasons aside (October 2024 to November 2026), wrote down what
 - **Three days ahead can't, at least not this way.** The average for that date in past years does just as well.
 - **The ranges are honest.** The 90% ranges held the real value 91 to 92% of the time.
 - **It is not a smog alarm.** On the days that reached 250 or more, the forecasts were usually too low. My alert rule caught 20 of 45 of them, fewer than simply assuming a severe day follows a severe day (25).
-- **More complex models did not help.** Boosted trees, which I wrote in numpy, tied with linear regression.
+- **More complex models did not help.** Boosted trees, which I wrote in numpy, tied with linear regression. So did an LSTM and a small Transformer on the practice seasons. I built those two after the final test, so they have no final score.
 
 ![90% ranges on the three final seasons](figures/8_final_test.png)
 
@@ -80,6 +80,14 @@ python src/check_trees.py      # checks the boosted trees and SHAP values
 python src/explain.py          # shows what drives the forecasts, saves a chart
 ```
 
+## Neural networks
+
+```
+pip install -r requirements.txt -r requirements-networks.txt
+python src/check_networks.py     # no peeking at the future, and they do use the order of days
+python src/compare_networks.py   # scores them, about 4 minutes
+```
+
 ## Ranges and smog alerts
 
 ```
@@ -108,6 +116,7 @@ python src/final_test.py              # the seasons kept aside until the end
 python src/live.py              # fetches the last few days and makes the forecast
 python src/build_dashboard.py   # writes site/index.html, open it in a browser
 python src/check_live.py        # replays past days to check the live inputs
+python src/check_dashboard.py   # builds both versions of the page
 ```
 
 A new forecast starts at 6 pm in India. Forecasts run from October to January, the months the ranges were tested on. The training data ends on 30 November 2026.
