@@ -1,12 +1,13 @@
 name: publish
 
-# A new forecast starts at 6 pm in India, but the last reading can be over an
-# hour late. So it runs at about 8:30 pm, and again at 10:30 pm as a backup.
-# Times are in UTC, away from the full hour when GitHub is busiest.
+# A new forecast starts at 6 pm in India. GitHub has been starting this job 4 to
+# 5.5 hours late, so it is asked for early: 6:07, 7:07 and 8:37 pm India time.
+# Later runs pick up readings that were not in yet. Times below are in UTC.
 on:
   schedule:
+    - cron: "37 12 * 10-12,1 *"
+    - cron: "37 13 * 10-12,1 *"
     - cron: "7 15 * 10-12,1 *"
-    - cron: "7 17 * 10-12,1 *"
   workflow_dispatch:
 
 permissions:
