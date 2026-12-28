@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 FEATURES_FILE = Path(__file__).resolve().parent.parent / "data" / "processed" / "features.csv"
+PACKED_FILE = FEATURES_FILE.parents[1] / "live" / "training_table.csv"   # the copy in the repo
 
 HORIZONS = [1, 2, 3]
 PRACTICE_SEASONS = [2021, 2022, 2023]   # named by the year they start
@@ -28,7 +29,8 @@ Model = Callable[[pd.DataFrame, pd.Series, pd.DataFrame], np.ndarray]
 
 
 def load() -> pd.DataFrame:
-    return pd.read_csv(FEATURES_FILE, parse_dates=["day"], index_col="day")
+    file = FEATURES_FILE if FEATURES_FILE.exists() else PACKED_FILE
+    return pd.read_csv(file, parse_dates=["day"], index_col="day")
 
 
 def feature_names(table: pd.DataFrame) -> list[str]:
