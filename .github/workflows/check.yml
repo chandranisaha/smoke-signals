@@ -3,6 +3,7 @@ name: check
 on:
   push:
     paths: ["src/**", "data/live/**", "site/**", "requirements.txt", ".github/workflows/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,6 +12,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Without these secrets, the parts that need live data are skipped.
+    env:
+      FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+      OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -20,3 +25,6 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python src/check_live.py
       - run: python src/check_dashboard.py
+      - name: Make today's forecast, without publishing it
+        if: env.FIRMS_MAP_KEY != '' && env.OPENAQ_API_KEY != ''
+        run: python src/live.py && python src/build_dashboard.py
