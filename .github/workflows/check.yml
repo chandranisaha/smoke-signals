@@ -19,3 +19,4 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python src/check_live.py
+      - run: python src/check_dashboard.py
